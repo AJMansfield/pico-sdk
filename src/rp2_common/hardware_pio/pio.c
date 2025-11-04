@@ -214,6 +214,14 @@ void pio_clear_instruction_memory(PIO pio) {
     hw_claim_unlock(save);
 }
 
+// on cortex M33 this just compiles to a single ror opcode
+static inline uint32_t rotr32(uint32_t x, uint32_t n) {
+    return (x >> n) | (x << (32 - n));
+}
+static inline uint32_t rotl32(uint32_t x, uint32_t n) {
+    return (x << n) | (x >> (32 - n));
+}
+
 #if !PICO_PIO_USE_GPIO_BASE
 // the 32 pin APIs are the same as the internal method, so collapse them
 #define pio_sm_set_pins_internal pio_sm_set_pins
@@ -252,7 +260,7 @@ void pio_sm_set_pins_internal(PIO pio, uint sm, uint32_t pins) {
 #ifndef pio_sm_set_pins_internal
 void pio_sm_set_pins(PIO pio, uint sm, uint32_t pins) {
 #if PICO_PIO_USE_GPIO_BASE
-    pins >>= pio_get_gpio_base(pio);
+    pins = rotr32(pins, pio_get_gpio_base(pio));
 #endif
     pio_sm_set_pins_internal(pio, sm, pins);
 }
@@ -288,8 +296,8 @@ void pio_sm_set_pins_with_mask_internal(PIO pio, uint sm, uint32_t pin_values, u
 #ifndef pio_sm_set_pins_with_mask_internal
 void pio_sm_set_pins_with_mask(PIO pio, uint sm, uint32_t pin_values, uint32_t pin_mask) {
 #if PICO_PIO_USE_GPIO_BASE
-    pin_values >>= pio_get_gpio_base(pio);
-    pin_mask >>= pio_get_gpio_base(pio);
+    pin_values = rotr32(pin_values, pio_get_gpio_base(pio));
+    pin_mask = rotr32(pin_mask, pio_get_gpio_base(pio));
 #endif
     pio_sm_set_pins_with_mask_internal(pio, sm, pin_values, pin_mask);
 }
@@ -325,8 +333,8 @@ void pio_sm_set_pindirs_with_mask_internal(PIO pio, uint sm, uint32_t pindirs, u
 #ifndef pio_sm_set_pindirs_with_mask_internal
 void pio_sm_set_pindirs_with_mask(PIO pio, uint sm, uint32_t pindirs, uint32_t pin_mask) {
 #if PICO_PIO_USE_GPIO_BASE
-    pindirs >>= pio_get_gpio_base(pio);
-    pin_mask >>= pio_get_gpio_base(pio);
+    pindirs = rotr32(pindirs, pio_get_gpio_base(pio));
+    pin_mask = rotr32(pin_mask, pio_get_gpio_base(pio));
 #endif
     pio_sm_set_pindirs_with_mask_internal(pio, sm, pindirs, pin_mask);
 }
